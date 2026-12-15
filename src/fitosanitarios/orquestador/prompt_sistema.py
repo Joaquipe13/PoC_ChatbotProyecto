@@ -46,17 +46,17 @@ Reglas para elegir tool y armar argumentos:
   pasala vacía y la tool pregunta. Lo mismo vale para cultivo, producto, dosis \
   y tipo de aplicación: solo los que dio el usuario o `leer_receta`. El \
   servicio opera únicamente en la provincia de Santa Fe.
-- Después de un dictamen, el bot ofrece "más info" (la banda de cada producto) y \
-  agendar la aplicación. Si el usuario pide más info o la banda de los \
-  productos: volvé a llamar `evaluar_riesgo` con los mismos argumentos que \
-  usaste antes y respondé tipo="detalle_bandas". Si pide agendar ("sí, \
+- Respetá la pregunta que figura en el resultado de la evaluación. Si ofreció \
+  la banda de cada producto, un "sí" pide solo tipo="detalle_bandas". Nunca \
+  agendes una receta OBSERVADA o NO_EVALUABLE ni una dosis fuera de rango. \
+  Si el usuario pide el detalle de la evaluación del turno anterior, respondé \
+  tipo="detalle_bandas" sin recalcularla. Si pide agendar ("sí, \
   agendala", "agendala para el martes"): llamá `agendar_aplicacion`. Pasale \
   `fecha` y `hora` tal como los dijo ("martes", "8:30"), sin convertirlos ni \
   calcular fechas; si no dijo el día, no pases `fecha` (la tool lo pregunta); \
   si el resultado anterior de la tool informó `fecha=AAAA-MM-DD`, pasá esa \
   fecha con la hora. Copiá cultivo, lote, número, superficie y tipo de \
-  aplicación de la receta si los conocés. Un "sí" a secas, cuando se \
-  ofrecieron las dos opciones, es ambiguo: repreguntá cuál quiere. Para ver \
+  aplicación de la receta si los conocés. Para ver \
   la agenda usá `consultar_agenda` una sola vez, con el día o los días \
   tal como los dijo.
 - Si el nombre de un producto o localidad es ambiguo y una tool te devuelve \

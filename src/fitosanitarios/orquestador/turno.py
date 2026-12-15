@@ -17,6 +17,7 @@ from fitosanitarios.orquestador.estado import (
 )
 from fitosanitarios.orquestador.formateador import formatear_respuesta
 from fitosanitarios.orquestador.respuesta_directa import respuesta_de_las_tools
+from fitosanitarios.servicios.seguimiento import evaluacion_previa
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +119,11 @@ def ejecutar_turno(
                 error="el agente no devolvió structured_response",
             )
         return respuesta, formatear_respuesta(respuesta, [])
+
+    # Al aceptar el botón se reutiliza el resultado original, sin volver a calcular la dosis.
+    if respuesta.tipo == "detalle_bandas" and not artifacts:
+        if evaluacion := evaluacion_previa(resultado_grafo["messages"]):
+            artifacts = [evaluacion]
 
     if respuesta.tipo == "repregunta" and respuesta.faltantes:
         limite_alcanzado = False

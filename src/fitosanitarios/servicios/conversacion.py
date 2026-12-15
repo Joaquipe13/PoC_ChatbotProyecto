@@ -4,7 +4,21 @@ turno (no de los argumentos que arma el LLM)."""
 from langchain_core.messages import HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 
+from fitosanitarios.dominio.modelos import ResultadoTool
 from fitosanitarios.servicios.reglas import texto_plano
+
+
+def como_resultado(artifact) -> ResultadoTool | None:
+    """El artifact de una tool: un `ResultadoTool` en el turno en que corrió, un dict
+    cuando vuelve del checkpoint de Postgres."""
+    if isinstance(artifact, ResultadoTool):
+        return artifact
+    if isinstance(artifact, dict):
+        try:
+            return ResultadoTool.model_validate(artifact)
+        except ValueError:
+            return None
+    return None
 
 
 def agenda_id_de_config(config: RunnableConfig | None) -> str:

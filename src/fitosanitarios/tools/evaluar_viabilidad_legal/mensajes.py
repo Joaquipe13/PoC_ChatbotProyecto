@@ -4,15 +4,13 @@ veredicto; sin él, la forma es la de `evaluar_riesgo`)."""
 
 from fitosanitarios.dominio.modelos import CampoFaltante, Cita, RespuestaAgente, ResultadoTool
 from fitosanitarios.servicios.formato import (
-    SEGUIMIENTO_COMPLETO,
-    SEGUIMIENTO_SOLO_INFO,
     bloque_condiciones,
     bloque_no_verificado,
     citas_no_mostradas_inline,
-    primer_dato,
     seccion_fuentes,
     unir_secciones,
 )
+from fitosanitarios.servicios.seguimiento import seguimiento
 
 _ICONO_DICTAMEN = {"APTA": "✅", "OBSERVADA": "❌", "NO_EVALUABLE": "⚠️"}
 
@@ -47,11 +45,14 @@ def resumen_para_llm(resultado: ResultadoTool, resultado_dictamen: str) -> str:
             f". Falta: {campos}. Preguntáselo al operario y no vuelvas a llamar la tool "
             "hasta que responda"
         )
+    elif pregunta := seguimiento(resultado):
+        texto += "\n" + pregunta
     return texto
 
 
 def plantilla_dictamen(respuesta: RespuestaAgente, resultados: list[ResultadoTool]) -> str:
-    datos = primer_dato(resultados) or {}
+    evaluacion = next((r for r in resultados if r.datos), None)
+    datos = evaluacion.datos if evaluacion else {}
     dictamen = datos.get("dictamen") or {}
     resultado = dictamen.get("resultado", "NO_EVALUABLE")
     condiciones = dictamen.get("condiciones")
@@ -69,15 +70,10 @@ def plantilla_dictamen(respuesta: RespuestaAgente, resultados: list[ResultadoToo
         bloque_observaciones = "\n".join(lineas)
 
     citas = [Cita.model_validate(c) for c in dictamen.get("citas", [])]
-    seguimiento = ""
-    if condiciones and resultado == "APTA":
-        seguimiento = SEGUIMIENTO_COMPLETO
-    elif condiciones and resultado == "OBSERVADA":
-        seguimiento = SEGUIMIENTO_SOLO_INFO
     return unir_secciones(
         encabezado, bloque_observaciones,
         bloque_no_verificado(dictamen.get("chequeos_no_realizados", [])),
         bloque_condiciones(condiciones),
         seccion_fuentes(citas_no_mostradas_inline(citas, condiciones)),
-        seguimiento,
+        seguimiento(evaluacion),
     )

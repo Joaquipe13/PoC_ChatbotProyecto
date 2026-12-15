@@ -18,7 +18,7 @@ agendar"). Es información: si no se puede obtener, se agenda igual.
 from collections import Counter
 from datetime import date, datetime, time
 
-from langchain_core.runnables import RunnableConfig
+from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel
 
@@ -39,6 +39,7 @@ from fitosanitarios.servicios.fechas import (
 from fitosanitarios.servicios.localidad import resolver_localidad
 from fitosanitarios.servicios.meteorologia import franja
 from fitosanitarios.servicios.reglas import normalizar_tipo_aplicacion
+from fitosanitarios.servicios.seguimiento import motivo_bloqueo_agenda
 from fitosanitarios.servicios.viento import resumen_pronostico
 from fitosanitarios.tools.agendar_aplicacion import mensajes
 from fitosanitarios.tools.agendar_aplicacion.prompts import DESCRIPCION
@@ -174,7 +175,7 @@ def agendar_aplicacion_logica(
     return_direct=True,  # ver `orquestador/respuesta_directa.py`
 )
 def agendar_aplicacion(
-    config: RunnableConfig,
+    runtime: ToolRuntime,
     fecha: str | None = None,
     hora: str | None = None,
     localidad: str | None = None,
@@ -187,11 +188,14 @@ def agendar_aplicacion(
     from fitosanitarios.config import get_settings
     from fitosanitarios.servicios.recursos import cliente_meteorologia, con_conexion
 
+    if motivo := motivo_bloqueo_agenda(runtime.state.get("messages", [])):
+        return motivo, ResultadoTool(estado="observado", datos={"bloqueo": motivo})
+
     args = AgendarAplicacionArgs(
         fecha=fecha, hora=hora, numero=numero, cultivo=cultivo, lote=lote,
         superficie_ha=superficie_ha, tipo_aplicacion=tipo_aplicacion, localidad=localidad,
     )
-    agenda_id = agenda_id_de_config(config)
+    agenda_id = agenda_id_de_config(runtime.config)
     settings = get_settings()
     resultado = con_conexion(lambda conn: agendar_aplicacion_logica(
         args, conn, agenda_id, cliente_meteo=cliente_meteorologia(settings),

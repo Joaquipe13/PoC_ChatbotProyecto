@@ -16,7 +16,7 @@ import logging
 from contextlib import contextmanager
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import AgentMiddleware, ToolCallLimitMiddleware
+from langchain.agents.middleware import AgentMiddleware, ModelResponse, ToolCallLimitMiddleware
 from langchain.agents.structured_output import ToolStrategy
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
@@ -28,6 +28,8 @@ from fitosanitarios.dominio.modelos import RespuestaAgente
 from fitosanitarios.dominio.motivos import MotivoNoResuelto
 from fitosanitarios.llm.client import es_error_cuota
 from fitosanitarios.orquestador.prompt_sistema import PROMPT_SISTEMA
+from fitosanitarios.servicios.reglas import texto_plano
+from fitosanitarios.servicios.seguimiento import se_ofrecieron_bandas
 from fitosanitarios.tools.agendar_aplicacion import agendar_aplicacion
 from fitosanitarios.tools.completar_receta import completar_receta
 from fitosanitarios.tools.consultar_agenda import consultar_agenda
@@ -161,6 +163,27 @@ def es_primera_llamada_del_turno(mensajes: list) -> bool:
     return True
 
 
+class ResponderOfertaDeBandas(AgentMiddleware):
+    """Un sí/no al botón de bandas se resuelve con la evaluación ya guardada."""
+
+    def wrap_model_call(self, request, handler):
+        mensajes = request.messages
+        if mensajes and isinstance(mensajes[-1], HumanMessage):
+            texto = texto_plano(str(mensajes[-1].content)).strip(" .¡!")
+            acepta = texto in ("si", "si por favor")
+            if (acepta or texto in ("no", "no gracias")) and se_ofrecieron_bandas(mensajes):
+                return ModelResponse(
+                    result=[AIMessage(content=(
+                        "Se mostró la banda de cada producto." if acepta
+                        else "El usuario descartó el detalle de bandas."
+                    ))],
+                    structured_response=RespuestaAgente(
+                        tipo="detalle_bandas" if acepta else "repregunta"
+                    ),
+                )
+        return handler(request)
+
+
 class LeerLaFotoPrimero(AgentMiddleware):
     """Si el mensaje trae una foto, lo primero del turno es leerla (`leer_receta`).
 
@@ -201,7 +224,7 @@ def crear_agente(
         # `RotarKeyAnteCuota` va última (la más interna): repite la llamada tal como la
         # dejaron los otros middlewares, con las tools que haya elegido `LeerLaFotoPrimero`.
         middleware=[ToolCallLimitMiddleware(run_limit=LIMITE_TOOLS_POR_TURNO)]
-        + ([LeerLaFotoPrimero()] if imagen_base64 is not None else [])
+        + ([LeerLaFotoPrimero()] if imagen_base64 is not None else [ResponderOfertaDeBandas()])
         + ([RotarKeyAnteCuota(respaldo)] if respaldo else []),
         checkpointer=checkpointer,
     )

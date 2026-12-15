@@ -110,6 +110,9 @@ def plantilla_agendar_aplicacion(
     resultado = resultados[0] if resultados else None
     datos = (resultado.datos if resultado else None) or {}
 
+    if datos.get("bloqueo"):
+        return datos["bloqueo"]
+
     if resultado is not None and resultado.estado == "ok":
         lineas = [f"✅ *Aplicación agendada* — {datos['fecha_legible']}, {datos['hora']} hs"]
         if datos.get("cultivo"):

@@ -7,15 +7,14 @@ from fitosanitarios.dominio.modelos import RespuestaAgente, ResultadoTool
 from fitosanitarios.servicios.formato import (
     COLOR_BANDA,
     SEGUIMIENTO_COMPLETO,
-    SEGUIMIENTO_SOLO_INFO,
     bloque_condiciones,
     bloque_no_verificado,
     citas_no_mostradas_inline,
-    primer_dato,
     seccion_fuentes,
     todas_las_citas,
     unir_secciones,
 )
+from fitosanitarios.servicios.seguimiento import seguimiento
 
 # --- avisos de lo que no se pudo verificar ---
 
@@ -39,8 +38,8 @@ def banda_no_figura(producto: str) -> str:
     )
 
 
-def resumen_para_llm(estado: str) -> str:
-    return f"evaluar_riesgo: estado={estado}"
+def resumen_para_llm(resultado: ResultadoTool) -> str:
+    return unir_secciones(f"evaluar_riesgo: estado={resultado.estado}", seguimiento(resultado))
 
 
 # --- plantillas del resultado ---
@@ -50,7 +49,8 @@ def plantilla_riesgo(respuesta: RespuestaAgente, resultados: list[ResultadoTool]
     """`evaluar_riesgo` suelto: condiciones de aplicación, sin veredicto. Si la dosis
     está fuera del rango registrado lo dice primero y no ofrece agendar (como un
     dictamen OBSERVADA)."""
-    datos = primer_dato(resultados) or {}
+    evaluacion = next((r for r in resultados if r.datos), None)
+    datos = evaluacion.datos if evaluacion else {}
     condiciones = datos.get("condiciones")
     observaciones = datos.get("observaciones") or []
     no_realizados = [c for r in resultados for c in r.chequeos_no_realizados]
@@ -58,25 +58,18 @@ def plantilla_riesgo(respuesta: RespuestaAgente, resultados: list[ResultadoTool]
     bloque_observaciones = "\n".join(
         ["⚠️ *Observaciones*"] + [f"{i}. {o}" for i, o in enumerate(observaciones, start=1)]
     ) if observaciones else ""
-    # Con la dosis fuera de rango no se ofrece agendar. "La banda de cada producto" solo
-    # si hay más de uno: con uno, ya está en el encabezado de las condiciones.
-    varios = len((condiciones or {}).get("productos_por_banda") or {}) > 1
-    if not condiciones:
-        seguimiento = ""
-    elif observaciones:
-        seguimiento = SEGUIMIENTO_SOLO_INFO if varios else ""
-    else:
-        seguimiento = SEGUIMIENTO_COMPLETO
     return unir_secciones(
         bloque_observaciones, bloque_condiciones(condiciones), bloque_no_verificado(no_realizados),
-        seccion_fuentes(citas), seguimiento,
+        seccion_fuentes(citas),
+        seguimiento(evaluacion),
     )
 
 
 def plantilla_detalle_bandas(respuesta: RespuestaAgente, resultados: list[ResultadoTool]) -> str:
     """Banda toxicológica de cada producto a aplicar (lo que se ofrece tras el
     dictamen). Sale de la evaluación de riesgo del turno, no del LLM."""
-    datos = primer_dato(resultados) or {}
+    evaluacion = next((r for r in resultados if r.datos), None)
+    datos = evaluacion.datos if evaluacion else {}
     condiciones = datos.get("condiciones") or (datos.get("dictamen") or {}).get("condiciones")
     if not condiciones:
         return "No pude obtener la banda de los productos."
@@ -102,7 +95,8 @@ def plantilla_detalle_bandas(respuesta: RespuestaAgente, resultados: list[Result
     # Las restricciones (distancias mínimas y sus avisos) van en el mismo
     # mensaje: quien pide la banda pide también qué exige la norma.
     no_realizados = [c for r in resultados for c in r.chequeos_no_realizados]
+    oferta = seguimiento(evaluacion)
     return unir_secciones(
         "\n".join(lineas), bloque_condiciones(condiciones), bloque_no_verificado(no_realizados),
-        SEGUIMIENTO_COMPLETO if productos else "",
+        oferta if productos and oferta == SEGUIMIENTO_COMPLETO else "",
     )

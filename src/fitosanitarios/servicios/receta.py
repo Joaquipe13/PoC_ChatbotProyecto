@@ -15,8 +15,9 @@ import unicodedata
 
 from langchain_core.messages import HumanMessage, ToolMessage
 
-from fitosanitarios.dominio.modelos import CampoFaltante, ResultadoTool
+from fitosanitarios.dominio.modelos import CampoFaltante
 from fitosanitarios.servicios.confirmacion import es_confirmacion
+from fitosanitarios.servicios.conversacion import como_resultado
 
 # Los datos sin los que no se puede evaluar una receta, en el orden en que se preguntan.
 PREGUNTA_POR_CAMPO = {
@@ -133,26 +134,13 @@ def faltantes_para_evaluar(
     ]
 
 
-def _como_resultado(artifact) -> ResultadoTool | None:
-    """El artifact de una tool: un `ResultadoTool` en el turno en que corrió, un dict
-    cuando vuelve del checkpoint de Postgres."""
-    if isinstance(artifact, ResultadoTool):
-        return artifact
-    if isinstance(artifact, dict):
-        try:
-            return ResultadoTool.model_validate(artifact)
-        except ValueError:
-            return None
-    return None
-
-
 def ultima_receta(mensajes: list) -> dict | None:
     """Los datos de la última receta que mostró `leer_receta` o `completar_receta` en la
     conversación. `None` si no hay, o si la última lectura no dio una receta (una foto
     ilegible no deja viva la receta anterior)."""
     for m in reversed(mensajes):
         if isinstance(m, ToolMessage) and m.name in _TOOLS_DE_RECETA:
-            resultado = _como_resultado(m.artifact)
+            resultado = como_resultado(m.artifact)
             if resultado is None or not resultado.datos or "items" not in resultado.datos:
                 return None
             return resultado.datos

@@ -136,4 +136,4 @@ def evaluar_riesgo(
             args, conn, modelo, settings.dosis_tolerancia_pct
         )
     )
-    return mensajes.resumen_para_llm(resultado.estado), resultado
+    return mensajes.resumen_para_llm(resultado), resultado
