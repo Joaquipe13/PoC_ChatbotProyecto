@@ -70,9 +70,10 @@ def plantilla_dictamen(respuesta: RespuestaAgente, resultados: list[ResultadoToo
 
     citas = [Cita.model_validate(c) for c in dictamen.get("citas", [])]
     seguimiento = ""
-    if condiciones:
-        # Una receta observada no se ofrece para agendar.
-        seguimiento = SEGUIMIENTO_SOLO_INFO if resultado == "OBSERVADA" else SEGUIMIENTO_COMPLETO
+    if condiciones and resultado == "APTA":
+        seguimiento = SEGUIMIENTO_COMPLETO
+    elif condiciones and resultado == "OBSERVADA":
+        seguimiento = SEGUIMIENTO_SOLO_INFO
     return unir_secciones(
         encabezado, bloque_observaciones,
         bloque_no_verificado(dictamen.get("chequeos_no_realizados", [])),

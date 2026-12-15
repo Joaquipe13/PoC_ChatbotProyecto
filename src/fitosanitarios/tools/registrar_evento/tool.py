@@ -1,14 +1,6 @@
-"""Tool `registrar_evento` (Fase 9, RF7): registra el inicio o el fin de una
-aplicación real en el campo, asociada a receta, vehículo y lote.
-
-Necesita saber "de quién" es el turno para encontrar/cerrar el evento en
-curso del operario correcto: lee `thread_id` de un parámetro
-`config: RunnableConfig` que LangGraph le inyecta a la tool automáticamente
-(el mismo `config={"configurable": {"thread_id": ...}}` que
-`orquestador/turno.py::ejecutar_turno` ya arma para el checkpointer) sin
-exponerlo en el schema que ve el LLM -- confirmado leyendo
-`langchain_core/tools/base.py::_find_config_param` y con
-`tests/orquestador/test_ruteo.py::test_ruteo_registrar_evento_usa_el_thread_id_del_turno`."""
+"""Registra el inicio o el fin de una aplicación para el dueño de la agenda.
+La identidad la inyecta el canal mediante RunnableConfig, fuera del esquema del LLM.
+"""
 
 from typing import Literal
 
@@ -17,7 +9,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel
 
 from fitosanitarios.dominio.modelos import CampoFaltante, ResultadoTool
-from fitosanitarios.servicios.conversacion import thread_id_de_config
+from fitosanitarios.servicios.conversacion import agenda_id_de_config
 from fitosanitarios.servicios.eventos import finalizar_evento, iniciar_evento
 from fitosanitarios.servicios.fechas import momento_legible
 from fitosanitarios.servicios.resolucion_vehiculo import (
@@ -112,8 +104,8 @@ def registrar_evento(
     from fitosanitarios.servicios.recursos import con_conexion_y_modelo
 
     args = RegistrarEventoArgs(accion=accion, vehiculo=vehiculo, lote=lote, receta_id=receta_id)
-    thread_id = thread_id_de_config(config)
+    agenda_id = agenda_id_de_config(config)
     resultado = con_conexion_y_modelo(
-        lambda conn, modelo: registrar_evento_logica(args, conn, modelo, thread_id)
+        lambda conn, modelo: registrar_evento_logica(args, conn, modelo, agenda_id)
     )
     return mensajes.resumen_para_llm(accion, resultado.estado), resultado

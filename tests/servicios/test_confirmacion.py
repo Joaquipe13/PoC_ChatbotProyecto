@@ -3,7 +3,9 @@
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
+from fitosanitarios.dominio.modelos import ResultadoTool
 from fitosanitarios.servicios.confirmacion import es_confirmacion, hay_receta_sin_confirmar
+from fitosanitarios.servicios.receta import adversidad_al_confirmar
 
 
 def usuario(texto):
@@ -73,3 +75,33 @@ def test_una_correccion_no_es_una_confirmacion_y_la_nueva_confirmacion_se_puede_
     assert hay_receta_sin_confirmar(historial) is True
     historial += [respuesta("confirmacion_receta"), usuario("dale")]
     assert hay_receta_sin_confirmar(historial) is False
+
+
+def test_plaga_de_la_foto_solo_para_la_confirmacion_de_esa_receta():
+    datos = {
+        "cultivo": "Soja", "adversidad": "Chinche de la alfalfa",
+        "items": [{"producto_nombre": "Flyer 10 EC"}],
+    }
+    lectura = ToolMessage(
+        content="Receta leída", name="leer_receta", tool_call_id="foto",
+        artifact=ResultadoTool(estado="ok", datos=datos).model_dump(mode="json"),
+    )
+    historial = [usuario("foto"), lectura, usuario("Confirmar"), llama("evaluar_viabilidad_legal")]
+    assert adversidad_al_confirmar(historial, "soja", ["Flyer 10 Ec"]) == datos["adversidad"]
+    assert adversidad_al_confirmar(historial, "trigo", ["Flyer 10 Ec"]) is None
+    assert adversidad_al_confirmar(historial, "soja", ["Otro producto"]) is None
+    historial += [respuesta("dictamen"), usuario("Evaluá otra receta")]
+    assert adversidad_al_confirmar(historial, "soja", ["Flyer 10 Ec"]) is None
+
+
+def test_no_generaliza_la_plaga_de_un_producto_a_toda_la_mezcla():
+    datos = {
+        "cultivo": "Soja", "adversidad": "Oruga",
+        "items": [{"producto_nombre": "A", "adversidad": "Chinche"}, {"producto_nombre": "B"}],
+    }
+    lectura = ToolMessage(
+        content="Corregida", name="completar_receta", tool_call_id="corregir",
+        artifact=ResultadoTool(estado="ok", datos=datos),
+    )
+    historial = [usuario("Corrección"), lectura, usuario("Confirmar")]
+    assert adversidad_al_confirmar(historial, "soja", ["A", "B"]) is None

@@ -213,6 +213,12 @@ def test_dictamen_observado_no_ofrece_agendar():
     assert "Agendar" not in texto
 
 
+def test_dictamen_no_evaluable_no_ofrece_agendar():
+    texto = _un_mensaje(RespuestaAgente(tipo="dictamen"), [_dictamen_el_trebol("NO_EVALUABLE")])
+    assert "NO_EVALUABLE" in texto and "Condiciones de aplicación" in texto
+    assert "Agendar" not in texto and "Agendamos" not in texto
+
+
 def test_evaluar_riesgo_suelto_muestra_condiciones_sin_veredicto():
     resultado = ResultadoTool(
         estado="ok",

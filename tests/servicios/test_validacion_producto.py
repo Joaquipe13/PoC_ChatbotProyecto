@@ -77,6 +77,14 @@ def test_los_usos_del_cultivo_son_solo_los_del_cultivo_y_la_adversidad_consultad
     )
     assert [u["adversidad"] for u in con_adversidad.usos_del_cultivo] == ["Oruga"]
 
+    sin_coincidencia = modulo.resolver_y_validar_producto(
+        None, None, "Flyer 10 Ec", "Soja", "otra plaga", 170, "cm3/ha", 10.0
+    )
+    assert sin_coincidencia.chequeo_producto.cultivo_autorizado
+    assert sin_coincidencia.usos_del_cultivo == []
+    assert not sin_coincidencia.chequeo_dosis.comparable
+    assert "otra plaga" in sin_coincidencia.chequeo_dosis.motivo_no_comparable
+
     otro = modulo.resolver_y_validar_producto(
         None, None, "Flyer 10 Ec", "trigo", None, None, None, 10.0
     )

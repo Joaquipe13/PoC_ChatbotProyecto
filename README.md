@@ -2,7 +2,7 @@
 
 Prueba de concepto de un **chatbot para operarios que aplican fitosanitarios en Santa Fe**. Lee la foto de una receta agronómica, la contrasta con el registro de productos de SENASA y con la normativa de la localidad (Ley provincial 11.273 y su decreto, ordenanzas y fallos judiciales), y dictamina si la aplicación es viable y legal. También responde consultas sueltas (qué banda tiene un producto, qué dice su marbete, a qué distancia del pueblo se puede aplicar, qué dice un artículo), agenda aplicaciones con el pronóstico del tiempo y registra cuándo empiezan y terminan.
 
-El canal de producción es WhatsApp. Para probarlo sin WhatsApp hay notebooks que usan el mismo orquestador, y se pueden abrir directamente en Google Colab:
+Para usar el bot sin WhatsApp ni credenciales de Meta, podés abrir el [chat web local](#chat-web-local) o usar las notebooks en Google Colab. Los tres canales comparten el mismo orquestador.
 
 | Notebook | Qué hace | Colab |
 |---|---|---|
@@ -17,7 +17,7 @@ El canal de producción es WhatsApp. Para probarlo sin WhatsApp hay notebooks qu
 **El LLM orquesta, el núcleo decide.** Gemini entiende el mensaje, elige la herramienta (tool) y sus argumentos, repregunta lo que falta y detecta lo que está fuera de tema. Todo lo que es un dato (registro, banda toxicológica, dosis, distancias, normas, fechas) lo resuelve código determinista contra la base, y la respuesta la arma un formateador con plantillas a partir de los resultados de las tools. El LLM nunca escribe un número, una norma o un registro que no venga de una tool. Si un chequeo obligatorio no se pudo hacer, no hay dictamen APTA: **la falta de evidencia no cuenta como aprobación**.
 
 ```
-mensaje (WhatsApp / notebook)
+mensaje (web / WhatsApp / notebook)
    └─► orquestador LangGraph (Gemini) ──► tools ──► servicios deterministas ──► PostgreSQL
                                                                                 (JSONB + pgvector + pg_trgm)
    ◄── formateador con plantillas ◄──────── resultados de las tools
@@ -29,7 +29,7 @@ mensaje (WhatsApp / notebook)
 | LLM | Gemini Flash-Lite (multimodal: lee la foto de la receta), hasta 5 API keys para rotar |
 | Base | PostgreSQL 16 con JSONB, pgvector y pg_trgm |
 | Embeddings | `paraphrase-multilingual-mpnet-base-v2` (768 dimensiones, corre en CPU) |
-| Canales | WhatsApp Cloud API (webhook FastAPI) y notebook de chat |
+| Canales | Chat web local, WhatsApp Cloud API (webhook FastAPI) y notebook de chat |
 | Clima | Open-Meteo (sin API key) |
 
 **Tools del agente** (`src/fitosanitarios/tools/`, una carpeta por tool):
@@ -81,7 +81,26 @@ docker cp fitosanitarios.dump fitosanitarios-db:/tmp/
 docker exec fitosanitarios-db pg_restore -U postgres -d fitosanitarios --no-owner --clean --if-exists /tmp/fitosanitarios.dump
 ```
 
-Después, abrí una notebook (`uv run python -m notebook notebooks/chat.ipynb`) y corré todas las celdas. En local, la celda de Colab no hace nada.
+### Chat web local
+
+Con la base ya cargada, configurá `GEMINI_API_KEY_1` y `USE_FIXTURES=false` en `.env`. En macOS, hacé doble clic en [scripts/chat_local.command](scripts/chat_local.command). Inicia Docker Desktop si hace falta, arranca el contenedor existente y abre el chat en el navegador.
+
+Para iniciarlo desde una terminal en la raíz del proyecto con Docker activo:
+
+```bash
+docker compose start --wait db
+.venv/bin/python -m uvicorn fitosanitarios.canales.web:app --app-dir src --host 127.0.0.1 --port 8001
+```
+
+Abrí [http://127.0.0.1:8001](http://127.0.0.1:8001). Escribí una consulta o elegí **Adjuntar receta** para enviar una imagen JPG, PNG o WebP de hasta 8 MB y 25 megapíxeles. Hay [recetas sintéticas](data/recetas_ejemplo/) para probar. Podés usar Enter para enviar y Shift+Enter para insertar un salto de línea. Para detener el servidor, usá Ctrl+C en la terminal.
+
+El chat está pensado para esta computadora y requiere internet. Gemini procesa las consultas y las fotos. PostgreSQL conserva los turnos. **Nuevo chat** y recargar la página inician una conversación independiente sin borrar los registros anteriores. La primera consulta que use embeddings puede tardar mientras se carga el modelo.
+
+**Agenda web.** Esta demo local supone un solo operario. Todas las pestañas y navegadores que acceden a esta instancia comparten la agenda y los eventos, incluso después de usar **Nuevo chat**. Los historiales de conversación siguen separados. La vista semanal abarca de lunes a sábado. WhatsApp y las notebooks mantienen sus agendas independientes.
+
+### Otros canales
+
+Para usar una notebook, abrila con `uv run python -m notebook notebooks/chat.ipynb` y corré todas las celdas. En local, la celda de Colab no hace nada.
 
 Los comandos van con `python -m` (`python -m pytest`, `python -m notebook`, `python -m uvicorn`) y no con el ejecutable directo: con un venv creado sobre el Python de la Microsoft Store, los ejecutables que arma uv fallan con "uv trampoline failed to canonicalize script path".
 
@@ -134,7 +153,7 @@ src/fitosanitarios/
   datos/         migraciones SQL y consultas (retrievers)
   senasa/        crawler, normalizador y carga del registro y los marbetes
   insumos/       validación y carga de localidades, normativa y reglas
-  canales/       WhatsApp (webhook FastAPI) y notebook
+  canales/       chat web local, WhatsApp (webhook FastAPI) y notebook
 data/insumos/    reglas.csv, localidades.csv, reglas_viento.csv y normativa
 data/recetas_ejemplo/  recetas sintéticas para probar la lectura de fotos
 scripts/         crawl de SENASA, embeddings de vehículos, recetas de ejemplo, preparación de Colab

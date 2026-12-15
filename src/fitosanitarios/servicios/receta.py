@@ -13,9 +13,10 @@ dato obligatorio que falta se pregunta antes de mostrar la confirmación.
 
 import unicodedata
 
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 
 from fitosanitarios.dominio.modelos import CampoFaltante, ResultadoTool
+from fitosanitarios.servicios.confirmacion import es_confirmacion
 
 # Los datos sin los que no se puede evaluar una receta, en el orden en que se preguntan.
 PREGUNTA_POR_CAMPO = {
@@ -156,3 +157,27 @@ def ultima_receta(mensajes: list) -> dict | None:
                 return None
             return resultado.datos
     return None
+
+
+def adversidad_al_confirmar(mensajes: list, cultivo: str, productos: list[str]) -> str | None:
+    """Recupera la plaga mostrada al confirmar, sin arrastrarla a consultas posteriores.
+
+    La evaluación recibe una única adversidad. Solo se puede completar si coincide
+    para todos los productos de la receta que el usuario acaba de aceptar.
+    """
+    turnos = [i for i, m in enumerate(mensajes) if isinstance(m, HumanMessage)]
+    if not turnos or not es_confirmacion(str(mensajes[turnos[-1]].content)):
+        return None
+    inicio = turnos[-2] if len(turnos) > 1 else 0
+    receta = ultima_receta(mensajes[inicio:turnos[-1]])
+    if not receta or _normalizar(receta.get("cultivo") or "") != _normalizar(cultivo):
+        return None
+    items = receta.get("items") or []
+    nombres = [_normalizar(item.get("producto_nombre") or "") for item in items]
+    if sorted(nombres) != sorted(_normalizar(p) for p in productos):
+        return None
+    plagas = {item.get("adversidad") or receta.get("adversidad") for item in items}
+    if len(plagas) != 1:
+        return None
+    plaga = plagas.pop()
+    return None if es_sin_dato(plaga) else plaga

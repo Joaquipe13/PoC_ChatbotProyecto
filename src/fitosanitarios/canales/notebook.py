@@ -1,6 +1,4 @@
-"""Canal notebook: conversar con el bot desde Jupyter (`notebooks/chat.ipynb`), con el
-mismo orquestador que el canal WhatsApp. Reemplaza al canal web (Fase 11), que se sacó
-el 28/09/2026 a pedido del usuario (ver DECISIONES.md).
+"""Conversación compartida por el chat local y Jupyter (`notebooks/chat.ipynb`).
 
     conversacion = Conversacion()
     conversacion.enviar("¿qué banda tiene el Tordon D 30?")
@@ -102,6 +100,13 @@ class Conversacion:
     def enviar(self, texto: str = "", foto: str | Path | bytes | None = None) -> list[str]:
         """Manda un mensaje (texto, foto o los dos) y devuelve las respuestas del bot tal
         como las mandaría por WhatsApp."""
+        return self.enviar_en_hilo(self.thread_id, texto, foto)
+
+    def enviar_en_hilo(
+        self, thread_id: str, texto: str, foto: str | Path | bytes | None = None,
+        *, agenda_id: str | None = None,
+    ) -> list[str]:
+        """Permite compartir el agente entre chats sin cambiar el hilo de la notebook."""
         imagen = foto_en_base64(foto) if foto is not None else None
         texto = texto_final(texto, imagen is not None)
         if not texto.strip():
@@ -111,11 +116,13 @@ class Conversacion:
             respaldo=self._respaldo,
         )
         if not self._registrar:
-            _, mensajes = ejecutar_turno(agente, self.thread_id, texto, self._contador)
+            _, mensajes = ejecutar_turno(
+                agente, thread_id, texto, self._contador, agenda_id=agenda_id
+            )
             return mensajes
         with psycopg.connect(self.settings.database_url) as conn:
             _, mensajes = ejecutar_turno(
-                agente, self.thread_id, texto, self._contador, conn_log=conn
+                agente, thread_id, texto, self._contador, conn_log=conn, agenda_id=agenda_id
             )
         return mensajes
 

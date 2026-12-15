@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fitosanitarios · Asistente de Santa Fe</title>
+  <link rel="icon" href="/brote.svg">
+  <link rel="stylesheet" href="/chat.css">
+  <script src="/chat.js" defer></script>
+</head>
+<body>
+  <header>
+    <img src="/brote.svg" alt="" width="34" height="34">
+    <strong>Fitosanitarios</strong><span>Santa Fe</span>
+    <button id="nuevo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Nuevo chat
+    </button>
+  </header>
+  <main>
+    <section id="inicio">
+      <img src="/campo.svg" alt="" width="300" height="114">
+      <h1>¿Qué querés consultar?</h1>
+      <p>Subí una receta agronómica o preguntá por productos y normativa de Santa Fe.</p>
+    </section>
+    <section id="chat" role="log" aria-label="Conversación" hidden></section>
+    <div id="estado" role="status"></div>
+    <form>
+      <div id="adjunto" hidden>
+        <img alt="Vista previa de la receta">
+        <span></span>
+        <button id="quitar" type="button" aria-label="Quitar foto">×</button>
+      </div>
+      <textarea rows="1" maxlength="4096" aria-label="Consulta" placeholder="Escribí tu consulta…" autofocus></textarea>
+      <div class="acciones">
+        <input id="archivo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <button id="foto" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9a6 6 0 0 1 8 8L12 21" transform="translate(0 1) rotate(180 12 11)"/></svg>
+          Adjuntar receta
+        </button>
+        <button id="enviar" aria-label="Enviar" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+        </button>
+      </div>
+    </form>
+    <nav aria-label="Ejemplos de consulta">
+      <button data-ejemplo="¿Qué banda toxicológica tiene el Tordon D 30?">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></svg>
+        Consultar producto
+      </button>
+      <button data-ejemplo="¿Qué restricciones hay para aplicar en El Trébol?">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14"/></svg>
+        Ver normativa
+      </button>
+      <button data-ejemplo="¿Qué aplicaciones tengo agendadas para esta semana?">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2"/></svg>
+        Ver mi agenda
+      </button>
+    </nav>
+  </main>
+  <footer>Gemini procesa tus consultas y fotos. El historial se guarda en esta computadora.</footer>
+</body>
+</html>

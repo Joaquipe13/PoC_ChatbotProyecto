@@ -128,6 +128,7 @@ def test_faltan_datos_se_preguntan_se_completan_se_confirman_y_se_evalua(evaluac
 
     respuesta, mensajes = turno("Confirmar")
     assert len(evaluaciones) == 1 and "APTA" in mensajes[0]
+    assert evaluaciones[0]["adversidad"] == RECETA_1001["adversidad"]
 
 
 def test_confirmar_sin_haber_dado_lo_que_falta_no_evalua_con_no_figura(evaluaciones):

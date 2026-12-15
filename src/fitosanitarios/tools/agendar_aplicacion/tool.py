@@ -8,7 +8,7 @@ Flujo (lo decide el código, no el LLM):
 
 La fecha y la hora llegan como texto del operario ("martes", "mañana",
 "25/09", "8:30") y se resuelven en `servicios/fechas.py`: el LLM no calcula
-fechas. Igual que `registrar_evento`, el `thread_id` sale del `config`.
+fechas. Igual que `registrar_evento`, la identidad de la agenda sale del `config`.
 
 Al agendar, si se conoce la localidad y la fecha está dentro del horizonte, se suma el
 pronóstico del tiempo de esa franja (ver DECISIONES.md, "Pronóstico del tiempo al
@@ -28,7 +28,7 @@ from fitosanitarios.datos.retrievers.territorio import (
     reglas_de_viento,
 )
 from fitosanitarios.dominio.modelos import CampoFaltante, ResultadoTool
-from fitosanitarios.servicios.conversacion import thread_id_de_config
+from fitosanitarios.servicios.conversacion import agenda_id_de_config
 from fitosanitarios.servicios.eventos import consultar_agenda_logica
 from fitosanitarios.servicios.fechas import (
     fecha_legible,
@@ -191,10 +191,10 @@ def agendar_aplicacion(
         fecha=fecha, hora=hora, numero=numero, cultivo=cultivo, lote=lote,
         superficie_ha=superficie_ha, tipo_aplicacion=tipo_aplicacion, localidad=localidad,
     )
-    thread_id = thread_id_de_config(config)
+    agenda_id = agenda_id_de_config(config)
     settings = get_settings()
     resultado = con_conexion(lambda conn: agendar_aplicacion_logica(
-        args, conn, thread_id, cliente_meteo=cliente_meteorologia(settings),
+        args, conn, agenda_id, cliente_meteo=cliente_meteorologia(settings),
         horizonte_dias=settings.meteo_horizonte_dias,
     ))
     fecha_iso = (resultado.datos or {}).get("fecha")

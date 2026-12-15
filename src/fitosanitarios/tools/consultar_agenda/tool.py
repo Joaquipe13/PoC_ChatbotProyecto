@@ -1,7 +1,7 @@
 """Tool `consultar_agenda` (Fase 9, RF9 en la numeración del usuario):
 devuelve las tareas del día (o de la fecha pedida) de un operario, con su
 estado (pendiente/en_curso/finalizada). Igual que `registrar_evento`, lee
-`thread_id` de un `config: RunnableConfig` inyectado, no del LLM (ver
+la identidad de la agenda de un `config: RunnableConfig` inyectado, no del LLM (ver
 `servicios/conversacion.py`)."""
 
 from datetime import date
@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 from pydantic import BaseModel
 
 from fitosanitarios.dominio.modelos import CampoFaltante, ResultadoTool
-from fitosanitarios.servicios.conversacion import thread_id_de_config
+from fitosanitarios.servicios.conversacion import agenda_id_de_config
 from fitosanitarios.servicios.eventos import consultar_agenda_logica
 from fitosanitarios.servicios.fechas import fecha_legible, resolver_dias
 from fitosanitarios.tools.consultar_agenda import mensajes
@@ -67,7 +67,7 @@ def consultar_agenda(config: RunnableConfig, fecha: str | None = None) -> tuple[
     from fitosanitarios.servicios.recursos import con_conexion
 
     args = ConsultarAgendaArgs(fecha=fecha)
-    thread_id = thread_id_de_config(config)
-    resultado = con_conexion(lambda conn: consultar_agenda_tool_logica(args, conn, thread_id))
+    agenda_id = agenda_id_de_config(config)
+    resultado = con_conexion(lambda conn: consultar_agenda_tool_logica(args, conn, agenda_id))
     total = resultado.datos["total"] if resultado.datos else 0
     return mensajes.resumen_para_llm(total), resultado

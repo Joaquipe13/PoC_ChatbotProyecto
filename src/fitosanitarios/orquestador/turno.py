@@ -54,6 +54,8 @@ def ejecutar_turno(
     texto_usuario: str,
     contador: ContadorRepreguntas,
     conn_log=None,
+    *,
+    agenda_id: str | None = None,
 ) -> tuple[RespuestaAgente, list[str]]:
     """Devuelve (la `RespuestaAgente` que decidió el agente -- o la que la
     reemplazó por límite de repreguntas --, los mensajes de WhatsApp ya
@@ -61,6 +63,8 @@ def ejecutar_turno(
     por turno (`operacion.turno`, ver skill "Log por turno"); si es `None`
     no se loguea (los tests no necesitan pasarla)."""
     config = {"configurable": {"thread_id": thread_id}}
+    if agenda_id:
+        config["configurable"]["agenda_id"] = agenda_id
     try:
         resultado_grafo = agente.invoke(
             {"messages": [{"role": "user", "content": texto_usuario}]}, config=config

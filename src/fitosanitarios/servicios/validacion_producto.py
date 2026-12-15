@@ -168,16 +168,15 @@ def resolver_y_validar_producto(
         u for u in producto.usos_registrados
         if (u.get("cultivo") or "").strip().lower() == cultivo_norm
     ]
+    cultivo_autorizado = bool(usos_cultivo)
     if adversidad and usos_cultivo:
         adversidad_norm = adversidad.strip().lower()
-        usos_con_adversidad = [
+        # Sin coincidencia no se puede usar el primer rango de otra plaga.
+        usos_cultivo = [
             u for u in usos_cultivo
             if (u.get("adversidad") or "").strip().lower() == adversidad_norm
         ]
-        if usos_con_adversidad:
-            usos_cultivo = usos_con_adversidad
 
-    cultivo_autorizado = len(usos_cultivo) > 0
     chequeo_producto = ChequeoProducto(
         producto_nombre=producto.marca, registrado=True, activo=True,
         cultivo_autorizado=cultivo_autorizado,
@@ -200,6 +199,11 @@ def resolver_y_validar_producto(
             chequeo_dosis = _chequeo_sin_un_unico_rango(
                 usos_cultivo, cultivo, dosis_valor, dosis_unidad, tolerancia_pct
             )
+            if adversidad and not usos_cultivo:
+                chequeo_dosis.motivo_no_comparable = (
+                    f"no encontré una dosis para {cultivo} y la adversidad «{adversidad}» "
+                    "en el catálogo local"
+                )
 
     return ResolucionProducto(
         numero_inscripcion=producto.numero_inscripcion, marca=producto.marca,

@@ -7,13 +7,12 @@ from langchain_core.runnables import RunnableConfig
 from fitosanitarios.servicios.reglas import texto_plano
 
 
-def thread_id_de_config(config: RunnableConfig | None) -> str:
-    """El hilo de la conversación (un operario). Las tools de agenda y de registro
-    de aplicaciones lo usan para saber de quién son las tareas."""
-    thread_id = (config or {}).get("configurable", {}).get("thread_id")
-    if not thread_id:
+def agenda_id_de_config(config: RunnableConfig | None) -> str:
+    """Dueño de la agenda y de sus eventos. WhatsApp y notebook usan su propio hilo."""
+    datos = (config or {}).get("configurable", {})
+    if not datos.get("thread_id"):
         raise ValueError("la tool necesita un thread_id en el config del turno")
-    return thread_id
+    return datos.get("agenda_id") or datos["thread_id"]
 
 
 def _texto_de(contenido) -> str:
